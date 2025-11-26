@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crush Predictor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+            margin: 0 auto;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #764ba2;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+        }
+
+        .disclaimer {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: #856404;
+        }
+
+        .disclaimer strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            font-size: 12px;
+            line-height: 18px;
+            cursor: help;
+            font-weight: bold;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            white-space: nowrap;
+            font-size: 12px;
+            font-weight: normal;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .tooltip:hover::before {
+            content: '';
+            position: absolute;
+            bottom: 115%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 6px solid transparent;
+            border-top-color: #333;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input[type="number"].invalid {
+            border-color: #dc3545;
+        }
+
+        .input-hint {
+            font-size: 0.85em;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .error-message {
+            color: #dc3545;
+            font-size: 0.85em;
+            margin-top: 4px;
+            display: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            animation: slideIn 0.5s ease;
+        }
+
+        .result.positive {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .result.negative {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .result-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .confidence {
+            font-size: 0.95em;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+
+        .advice-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .advice-title {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .advice-list {
+            text-align: left;
+            padding-left: 20px;
+        }
+
+        .advice-list li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .binary-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .binary-option {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            user-select: none;
+        }
+
+        .binary-option:hover {
+            border-color: #667eea;
+        }
+
+        .binary-option.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💕 Crush Predictor</h1>
+        <p class="subtitle">Find out if your crush likes you back using AI</p>
+
+        <div class="disclaimer">
+            <strong>⚠️ Disclaimer</strong>
+            This tool is for entertainment purposes only. Real relationships are complex and cannot be accurately predicted by any algorithm. Use this as a fun guide, but always trust your instincts and communicate openly with your crush!
+        </div>
+
+        <form method="POST" id="crushForm">
+            <div class="form-group">
+                <label>
+                    📱 Texts per day
+                    <span class="tooltip" data-tip="Count texts you exchange in a typical day">?</span>
+                </label>
+                <input type="number" name="texts_per_day" id="texts_per_day" min="0" max="100" required>
+                <div class="input-hint">Example: If you text back and forth 15 times daily, enter 15</div>
+                <div class="error-message" id="error-texts_per_day">Please enter a value between 0 and 100</div>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    💬 Who initiates conversations? (0-1)
+                    <span class="tooltip" data-tip="0 = Only you start chats, 0.5 = Both equal, 1 = They always start">?</span>
+                </label>
+                <input type="number" name="initiates_conversation" id="initiates_conversation" step="0.1" min="0" max="1" required>
+                <div class="input-hint">0 = You always initiate, 0.5 = Equal, 1 = They always initiate</div>
+                <div class="error-message" id="error-initiates_conversation">Please enter a value between 0 and 1</div>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    ⏱️ Response time (minutes)
+                    <span class="tooltip" data-tip="How long they typically take to reply to you">?</span>
+                </label>
+                <input type="number" name="response_time_minutes" id="response_time_minutes" min="0" max="1440" required>
+                <div class="input-hint">Example: 5 = replies within 5 minutes, 120 = takes 2 hours</div>
+                <div class="error-message" id="error-response_time_minutes">Please enter a value between 0 and 1440 (24 hours)</div>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    😊 Uses emojis with you?
+                    <span class="tooltip" data-tip="Do they frequently use emojis in texts to you?">?</span>
+                </label>
+                <div class="binary-group">
+                    <div class="binary-option" onclick="selectBinary(this, 'emoji_usage', 0)">No 😐</div>
+                    <div class="binary-option" onclick="selectBinary(this, 'emoji_usage', 1)">Yes 😄</div>
+                </div>
+                <input type="hidden" name="emoji_usage" id="emoji_usage" required>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    👻 Leaves you on read?
+                    <span class="tooltip" data-tip="Do they often read your messages but not respond?">?</span>
+                </label>
+                <div class="binary-group">
+                    <div class="binary-option" onclick="selectBinary(this, 'left_on_read', 0)">Rarely ✓</div>
+                    <div class="binary-option" onclick="selectBinary(this, 'left_on_read', 1)">Often ✗</div>
+                </div>
+                <input type="hidden" name="left_on_read" id="left_on_read" required>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    💐 Has asked you out?
+                    <span class="tooltip" data-tip="Have they invited you on a date or to hang out one-on-one?">?</span>
+                </label>
+                <div class="binary-group">
+                    <div class="binary-option" onclick="selectBinary(this, 'asked_you_out', 0)">No</div>
+                    <div class="binary-option" onclick="selectBinary(this, 'asked_you_out', 1)">Yes</div>
+                </div>
+                <input type="hidden" name="asked_you_out" id="asked_you_out" required>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    📅 Makes plans with you?
+                    <span class="tooltip" data-tip="Do they actively suggest activities or hangouts?">?</span>
+                </label>
+                <div class="binary-group">
+                    <div class="binary-option" onclick="selectBinary(this, 'plans_date', 0)">No</div>
+                    <div class="binary-option" onclick="selectBinary(this, 'plans_date', 1)">Yes</div>
+                </div>
+                <input type="hidden" name="plans_date" id="plans_date" required>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    🧠 Remembers details about you?
+                    <span class="tooltip" data-tip="Do they recall things you've told them about yourself?">?</span>
+                </label>
+                <div class="binary-group">
+                    <div class="binary-option" onclick="selectBinary(this, 'remembers_details', 0)">No</div>
+                    <div class="binary-option" onclick="selectBinary(this, 'remembers_details', 1)">Yes</div>
+                </div>
+                <input type="hidden" name="remembers_details" id="remembers_details" required>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    🌟 Compliments you?
+                    <span class="tooltip" data-tip="Do they give you genuine compliments?">?</span>
+                </label>
+                <div class="binary-group">
+                    <div class="binary-option" onclick="selectBinary(this, 'compliments_you', 0)">No</div>
+                    <div class="binary-option" onclick="selectBinary(this, 'compliments_you', 1)">Yes</div>
+                </div>
+                <input type="hidden" name="compliments_you" id="compliments_you" required>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <span id="btnText">🔮 Predict Now</span>
+                    <div class="spinner" id="spinner"></div>
+                </button>
+                <button type="button" class="btn-secondary" onclick="resetForm()">🔄 Reset</button>
+            </div>
+        </form>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        {% if prediction %}
+        <div class="result {% if 'YES' in prediction %}positive{% else %}negative{% endif %}">
+            <div class="result-title">{{ prediction }}</div>
+            {% if confidence %}
+            <div class="confidence">Confidence: {{ confidence }}%</div>
+            {% endif %}
+            
+            <div class="advice-section">
+                <div class="advice-title">💡 Advice for You:</div>
+                <ul class="advice-list">
+                    {% if 'YES' in prediction %}
+                    <li>Great signs! Consider expressing your feelings directly</li>
+                    <li>Keep being yourself - that's what attracted them</li>
+                    <li>Suggest a casual one-on-one hangout if you haven't already</li>
+                    <li>Pay attention to their body language when you're together</li>
+                    {% else %}
+                    <li>Don't lose hope! Sometimes feelings develop over time</li>
+                    <li>Focus on building a genuine friendship first</li>
+                    <li>Try initiating more conversations and see how they respond</li>
+                    <li>Remember: there are many other amazing people out there</li>
+                    <li>Work on yourself and your confidence - that's always attractive!</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+
+    </div>
+
+    <script>
+        function selectBinary(element, inputName, value) {
+            const group = element.parentElement;
+            const options = group.querySelectorAll('.binary-option');
+            options.forEach(opt => opt.classList.remove('selected'));
+            element.classList.add('selected');
+            
+            const input = document.querySelector(`input[name="${inputName}"]`);
+            input.value = value;
+        }
+
+        function validateInput(input) {
+            const value = parseFloat(input.value);
+            const min = parseFloat(input.min);
+            const max = parseFloat(input.max);
+            const errorMsg = document.getElementById(`error-${input.id}`);
+            
+            if (isNaN(value) || value < min || value > max) {
+                input.classList.add('invalid');
+                if (errorMsg) errorMsg.style.display = 'block';
+                return false;
+            } else {
+                input.classList.remove('invalid');
+                if (errorMsg) errorMsg.style.display = 'none';
+                return true;
+            }
+        }
+
+        // Add validation listeners
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.addEventListener('blur', function() {
+                validateInput(this);
+            });
+            
+            input.addEventListener('input', function() {
+                if (this.classList.contains('invalid')) {
+                    validateInput(this);
+                }
+            });
+        });
+
+        // Form submission with loading spinner
+        document.getElementById('crushForm').addEventListener('submit', function(e) {
+            // Validate all inputs
+            let isValid = true;
+            document.querySelectorAll('input[type="number"]').forEach(input => {
+                if (!validateInput(input)) {
+                    isValid = false;
+                }
+            });
+
+            // Check hidden inputs (binary choices)
+            document.querySelectorAll('input[type="hidden"]').forEach(input => {
+                if (!input.value) {
+                    isValid = false;
+                    alert('Please answer all questions!');
+                }
+            });
+
+            if (!isValid) {
+                e.preventDefault();
+                return false;
+            }
+
+            // Show loading spinner
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('btnText').style.display = 'none';
+            document.getElementById('spinner').style.display = 'block';
+        });
+
+        function resetForm() {
+            document.getElementById('crushForm').reset();
+            document.querySelectorAll('.binary-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            document.querySelectorAll('input').forEach(input => {
+                input.classList.remove('invalid');
+            });
+            document.querySelectorAll('.error-message').forEach(msg => {
+                msg.style.display = 'none';
+            });
+
+            // hide/remove server-rendered result / error blocks if present
+            const resultEl = document.querySelector('.result');
+            if (resultEl) resultEl.remove();
+
+            const errorEl = document.querySelector('.error');
+            if (errorEl) errorEl.remove();
+
+            // restore submit button UI in case it was disabled/changed
+            const submitBtn = document.getElementById('submitBtn');
+            if (submitBtn) submitBtn.disabled = false;
+            const btnText = document.getElementById('btnText');
+            const spinner = document.getElementById('spinner');
+            if (btnText) btnText.style.display = '';
+            if (spinner) spinner.style.display = 'none';
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        window.onload = function () {
+            const resultBox = document.querySelector('.result');
+        if (resultBox) {
+            resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        };
+    </script>
+</body> 
+</html>
