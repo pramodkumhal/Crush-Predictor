@@ -1,6 +1,6 @@
 # 💕 Crush Predictor
 
-An AI-powered web app that predicts if your crush likes you back based on communication patterns.
+A tiny ML-powered web app that analyzes texting vibes and tells you if you're getting ghosted… or if there's still hope 
 
 ## 🚀 Installation
 
